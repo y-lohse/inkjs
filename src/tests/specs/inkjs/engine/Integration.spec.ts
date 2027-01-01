@@ -108,6 +108,28 @@ describe("Integration", () => {
     expect(spy2).toHaveBeenCalledWith("observedVar2", 5);
   });
 
+  it("should observe variables changed during a background save", () => {
+    context.story.ChoosePathString("integration.variable_observer");
+
+    const spy = jest.fn().mockName("variable observer spy");
+    context.story.ObserveVariable("observedVar1", spy);
+
+    context.story.CopyStateForBackgroundThreadSave();
+
+    expect(context.story.Continue()).toEqual("declared\n");
+    expect(spy).toHaveBeenCalledTimes(0);
+
+    expect(context.story.Continue()).toEqual("mutated 1\n");
+    expect(spy).toHaveBeenCalledTimes(1);
+    expect(spy).toHaveBeenCalledWith("observedVar1", 3);
+
+    context.story.ChoosePathString("integration.variable_observer");
+    expect(context.story.Continue()).toEqual("declared\n");
+    expect(spy).toHaveBeenCalledTimes(1);
+
+    context.story.BackgroundSaveComplete();
+  });
+
   it("should increment the read count on each visit", () => {
     expect(
       context.story.state.VisitCountAtPathString("integration.visit_count")

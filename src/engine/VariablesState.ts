@@ -65,8 +65,10 @@ export class VariablesState extends VariablesStateAccessor<
     if (this.patch != null) {
       for (let variableName of this.patch.changedVariables) {
         let patchedVal = this.patch.TryGetGlobal(variableName, null);
-        if (patchedVal.exists) changedVars.set(variableName, patchedVal);
+        if (patchedVal.exists) changedVars.set(variableName, patchedVal.result);
       }
+      // The patch can span several calls to Continue during a save.
+      this.patch.changedVariables.clear();
     }
     this._changedVariablesForBatchObs = null;
     return changedVars;

@@ -502,7 +502,7 @@ export class Story extends InkObject {
     }
     if (
       changedVariablesToObserve != null &&
-      Object.keys(changedVariablesToObserve).length > 0
+      changedVariablesToObserve.size > 0
     ) {
       this._state.variablesState.NotifyObservers(changedVariablesToObserve);
     }
