@@ -1,8 +1,9 @@
-import { Stats } from "../../../../compiler/Stats";
-import { Compiler } from "../../../../ink";
+import { CompilerOptions, InkParser } from "../../../../compiler/Compiler";
+import { GenerateStoryStats, Stats } from "../../../../compiler/Stats";
+import { createCompiler, loadInkFile } from "../../common";
 
 function getStats(inkSource: string): Stats {
-  const compiler = new Compiler(inkSource);
+  const compiler = createCompiler(inkSource, new CompilerOptions());
   compiler.Compile();
   const stats = compiler.GenerateStats();
   expect(stats).not.toBeNull();
@@ -39,5 +40,32 @@ describe("Stat Generation", () => {
   it("count gathers", () => {
     const stats = getStats("->go\n- (go)\n->next\n-(next)");
     expect(stats.gathers).toBe(2);
+  });
+  it("counts nested native calls and list constructors as diverts", () => {
+    const stats = getStats(
+      "LIST items = (a), b\n{LIST_COUNT(LIST_ALL(items))}\n{items(1)}"
+    );
+    expect(stats.diverts).toBe(3);
+  });
+  it("counts each call and its divert target once", () => {
+    const stats = getStats(
+      "-> start\n=== start\n{TURNS_SINCE(-> start)}\n{READ_COUNT(-> start)}\n-> DONE"
+    );
+    expect(stats.diverts).toBe(6);
+  });
+  it("counts words and user calls inside built-in arguments", () => {
+    const stats = getStats(
+      '{INT("{f()} two words")}\n=== function f()\n~ return 1'
+    );
+    expect(stats.words).toBe(2);
+    expect(stats.diverts).toBe(2);
+  });
+  it("matches the pre-export stats and inklecate's divert count for tests.ink", () => {
+    const source = loadInkFile("tests", "inkjs");
+    const stats = getStats(source);
+    expect(stats.diverts).toBe(131);
+    expect(stats).toEqual(
+      GenerateStoryStats(new InkParser(source).ParseStory())
+    );
   });
 });
